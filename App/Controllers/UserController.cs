@@ -16,37 +16,65 @@ public class UserController : ControllerBase
   {
     context = _context;
   }
+  
   [HttpPost]
   [ProducesResponseType(StatusCodes.Status200OK)]
   [ProducesResponseType(StatusCodes.Status400BadRequest)]
   public async Task<ActionResult<string>> Add(UserDTO user)
   {
-    var existingUser = await context.Users
-      .AnyAsync(u => u.Username == user.nome);
-
-    if (existingUser)
+    try
     {
-      return BadRequest("Usuario existente!");
-    }  
-    context.Users.Add(UserModel.Create(user.nome, user.password));
-    await context.SaveChangesAsync();
-    return Ok("Criado com sucesso!");
+      var existingUser = await context.Users
+        .AnyAsync(u => u.Username == user.nome);
+
+      if (existingUser)
+      {
+        return BadRequest("Usuario existente!");
+      }  
+      context.Users.Add(UserModel.Create(user.nome, user.password));
+      await context.SaveChangesAsync();
+      return Ok("Criado com sucesso!"); 
+    } catch (ArgumentException e)
+    {
+      return BadRequest(e.Message);
+    }
+      
   }
   [HttpGet]
   [ProducesResponseType(StatusCodes.Status200OK)]
-  [ProducesResponseType(StatusCodes.Status404NotFound)]
-  public async Task<ActionResult<List<UserModel>>> GetAll(string? name)
+  public async Task<ActionResult<List<UserModel>>> GetAll()
   {
-    if (name == null)
+    return Ok(await context.Users.ToListAsync());    
+  }
+
+  [HttpGet("{name}")]
+  public async Task<ActionResult<UserModel>> GetByName(string name)
+  {
+    var user = await context.Users.FirstOrDefaultAsync(u=> u.Username == name);
+    return user == null ? NotFound("Usuario nao encontrado!") : Ok(user);
+  }
+
+  [HttpPut("{id}")]
+  [ProducesResponseType(StatusCodes.Status200OK)]
+  [ProducesResponseType(StatusCodes.Status400BadRequest)]
+  [ProducesResponseType(StatusCodes.Status404NotFound)]
+  public async Task<ActionResult<UserModel>> Upate(UserDTO updatedUser, Guid id)
+  {
+    var user = await context.Users.FindAsync(id);
+    if (user == null)
     {
-      return Ok(await context.Users.ToListAsync());
+      return NotFound("Usuario nao encontrado!");
     }
-    var user = await context.Users.Where(u=> u.Username == name).ToListAsync();
-    if(user.Count == 0)
+    try
     {
-      return NotFound("user nao encontrado!");
+      user.UpdateUser(updatedUser.nome, updatedUser.password);
+    }catch (ArgumentException e)
+    {
+      return BadRequest(e.Message);
     }
-    
+
+    await context.SaveChangesAsync();
+
     return Ok(user);
   }
 

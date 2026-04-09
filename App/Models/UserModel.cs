@@ -1,6 +1,3 @@
-
-using System.Runtime.CompilerServices;
-
 namespace App.Models;
 
 public class UserModel
@@ -25,5 +22,13 @@ public class UserModel
     return new UserModel(username, password);
   }
 
-
+  public void UpdateUser(string name, string password)
+  {
+    if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(password))
+    {
+     throw new ArgumentException("A nova senha e o novo username nao podem vazias!"); 
+    }
+    Username = name;
+    PasswordHash = password;
+  }
 }
