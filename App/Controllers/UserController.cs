@@ -16,7 +16,7 @@ public class UserController : ControllerBase
   {
     context = _context;
   }
-  
+
   [HttpPost]
   [ProducesResponseType(StatusCodes.Status200OK)]
   [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -25,13 +25,13 @@ public class UserController : ControllerBase
     try
     {
       var existingUser = await context.Users
-        .AnyAsync(u => u.Username == user.nome);
+        .AnyAsync(u => u.Username == user.Name);
 
       if (existingUser)
       {
         return BadRequest("Usuario existente!");
       }  
-      context.Users.Add(UserModel.Create(user.nome, user.password));
+      context.Users.Add(UserModel.Create(user.Name, user.Password));
       await context.SaveChangesAsync();
       return Ok("Criado com sucesso!"); 
     } catch (ArgumentException e)
@@ -67,7 +67,7 @@ public class UserController : ControllerBase
     }
     try
     {
-      user.UpdateUser(updatedUser.nome, updatedUser.password);
+      user.UpdateUser(updatedUser.Name, updatedUser.Password);
     }catch (ArgumentException e)
     {
       return BadRequest(e.Message);
