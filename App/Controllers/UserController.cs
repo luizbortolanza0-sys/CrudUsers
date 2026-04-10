@@ -1,8 +1,7 @@
-using App.Data;
 using App.DTO;
 using App.Models;
+using App.Service;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace App.Controllers;
 
@@ -10,11 +9,10 @@ namespace App.Controllers;
 [ApiController]
 public class UserController : ControllerBase
 {
-  private readonly DataContext context;
-
-  public UserController(DataContext _context)
+  private readonly UserService _userService;
+  public UserController(UserService userService)
   {
-    context = _context;
+    _userService = userService;
   }
 
   [HttpPost]
@@ -24,33 +22,27 @@ public class UserController : ControllerBase
   {
     try
     {
-      var existingUser = await context.Users
-        .AnyAsync(u => u.Username == user.Name);
-
-      if (existingUser)
-      {
-        return BadRequest("Usuario existente!");
-      }  
-      context.Users.Add(UserModel.Create(user.Name, user.Password));
-      await context.SaveChangesAsync();
-      return Ok("Criado com sucesso!"); 
-    } catch (ArgumentException e)
+      await _userService.Add(user);
+      return Ok("usuario criado com sucesso!");
+    }
+    catch (ArgumentException e)
     {
       return BadRequest(e.Message);
     }
-      
+
   }
+
   [HttpGet]
   [ProducesResponseType(StatusCodes.Status200OK)]
   public async Task<ActionResult<List<UserModel>>> GetAll()
   {
-    return Ok(await context.Users.ToListAsync());    
+    return Ok(await _userService.GetAll());
   }
 
   [HttpGet("{name}")]
   public async Task<ActionResult<UserModel>> GetByName(string name)
   {
-    var user = await context.Users.FirstOrDefaultAsync(u=> u.Username == name);
+    var user = await _userService.GetByName(name);
     return user == null ? NotFound("Usuario nao encontrado!") : Ok(user);
   }
 
@@ -60,37 +52,36 @@ public class UserController : ControllerBase
   [ProducesResponseType(StatusCodes.Status404NotFound)]
   public async Task<ActionResult<UserModel>> Upate(UserDTO updatedUser, Guid id)
   {
-    var user = await context.Users.FindAsync(id);
-    if (user == null)
-    {
-      return NotFound("Usuario nao encontrado!");
-    }
+
     try
     {
-      user.UpdateUser(updatedUser.Name, updatedUser.Password);
-    }catch (ArgumentException e)
+      var user = await _userService.Update(updatedUser, id);
+      return Ok(user);
+    }
+    catch (ArgumentException e)
     {
       return BadRequest(e.Message);
     }
+    catch (Exception e)
+    {
+      return NotFound(e.Message);
+    }
 
-    await context.SaveChangesAsync();
-
-    return Ok(user);
   }
 
-  [HttpDelete ("{id}")]
+  [HttpDelete("{id}")]
   [ProducesResponseType(StatusCodes.Status200OK)]
   [ProducesResponseType(StatusCodes.Status404NotFound)]
   public async Task<ActionResult> Delete(Guid id)
   {
-    var user = await context.Users.FindAsync(id);
-    if(user == null)
+    try
     {
-      return NotFound("Usuario nao foi encontrado!");
+      await _userService.Delete(id);
+      return Ok("User deletado com sucesso!");
     }
-    context.Users.Remove(user);
-    await context.SaveChangesAsync();
-
-    return Ok("Usuario deletado com sucesso!");
+    catch (Exception e)
+    {
+      return NotFound(e.Message);
+    }
   }
 }
